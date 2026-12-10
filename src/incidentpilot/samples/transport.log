@@ -1,0 +1,5 @@
+2026-11-18T18:14:00Z INFO media.gateway stream started
+2026-11-18T18:14:12Z ERROR media.gateway transport error while reading RTP socket
+2026-11-18T18:14:13Z ERROR media.gateway connection lost
+2026-11-18T18:14:14Z WARNING media.gateway reconnect attempt number=1
+2026-11-18T18:14:18Z INFO media.gateway connection restored

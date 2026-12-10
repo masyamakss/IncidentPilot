@@ -1,0 +1,5 @@
+include README.md CHANGELOG.md PROJECT_STATE.md constraints.txt
+recursive-include docs *.md *.png *.json
+recursive-include examples *.json *.jsonl *.log
+recursive-include scripts *.py
+recursive-include tests *.py

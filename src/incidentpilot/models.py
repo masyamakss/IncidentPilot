@@ -1,13 +1,13 @@
 """Typed public data contracts. These are also FastAPI response models."""
 
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 
-class EventKind(str, Enum):
+class EventKind(StrEnum):
     CONNECTION_TIMEOUT = "connection_timeout"
     RECONNECT_ATTEMPT = "reconnect_attempt"
     CONNECTION_RECOVERED = "connection_recovered"

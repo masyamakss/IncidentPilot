@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>IncidentPilot · Investigation workspace</title>
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <script defer src="/assets/app.js"></script>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to investigation</a>
+    <aside id="rail">
+      <a class="brand" href="/"
+        ><img src="/assets/mark.svg" alt="" width="34" height="34" /><b
+          >IncidentPilot</b
+        ></a
+      >
+      <button id="new" class="primary">
+        <span aria-hidden="true">＋</span> New investigation
+      </button>
+      <nav aria-label="Workspace">
+        <span class="overline">Workspace</span
+        ><button id="nav-case" class="nav active">
+          <i data-icon="activity"></i>Investigation</button
+        ><button id="nav-history" class="nav">
+          <i data-icon="archive"></i>Case history
+          <small id="case-count"></small>
+        </button>
+      </nav>
+      <section id="samples">
+        <span class="overline">Sample logs</span>
+        <div id="sample-buttons"></div>
+      </section>
+      <div class="rail-foot">
+        <span class="statusdot"></span> Local workspace <small>v1.0</small>
+      </div>
+    </aside>
+    <div id="shell">
+      <header>
+        <button id="menu" aria-label="Toggle navigation" aria-expanded="false">
+          ☰</button
+        ><span>Workspace</span><span class="slash">/</span
+        ><strong id="crumb">Investigation</strong
+        ><a href="/docs" class="api-link">API docs ↗</a>
+      </header>
+      <main id="main" tabindex="-1">
+        <div id="notice" role="status" hidden></div>
+        <div id="view" aria-busy="true">Loading workspace…</div>
+      </main>
+    </div>
+    <dialog id="import">
+      <form id="import-form">
+        <div class="dialog-top">
+          <h2>New investigation</h2>
+          <button class="icon close" type="button" aria-label="Close import">
+            ×
+          </button>
+        </div>
+        <p class="muted">
+          Import a timestamped log or a journalctl JSON export. The redacted
+          report is saved on this computer.
+        </p>
+        <label for="case-title">Case title <small>(optional)</small></label
+        ><input
+          id="case-title"
+          maxlength="100"
+          placeholder="e.g. Camera 02 · playback interruption"
+        />
+        <div class="segmented" aria-label="Input mode">
+          <button type="button" id="file-mode" aria-pressed="true">
+            Upload file</button
+          ><button type="button" id="paste-mode" aria-pressed="false">
+            Paste text
+          </button>
+        </div>
+        <div id="file-pane">
+          <label class="filebox" for="log-file"
+            ><i data-icon="upload"></i><strong>Select a log file</strong
+            ><span>UTF-8 · up to 1 MiB</span><input id="log-file" type="file"
+          /></label>
+        </div>
+        <div id="paste-pane" hidden>
+          <label for="log-text">Log contents</label
+          ><textarea
+            id="log-text"
+            rows="6"
+            placeholder="2026-11-12T10:00:00Z INFO stream stream started"
+          ></textarea>
+        </div>
+        <p class="error" id="import-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="secondary close">Cancel</button
+          ><button type="submit" class="primary" id="analyze">
+            Analyze &amp; save
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="detail">
+      <div class="dialog-top">
+        <h2 id="line-title">Source evidence</h2>
+        <button class="icon close" aria-label="Close evidence">×</button>
+      </div>
+      <div id="line-detail"></div>
+    </dialog>
+    <dialog id="delete">
+      <div class="dialog-top">
+        <h2>Delete investigation?</h2>
+        <button class="icon close" aria-label="Close confirmation">×</button>
+      </div>
+      <p id="delete-text"></p>
+      <div class="dialog-actions">
+        <button class="secondary close">Cancel</button
+        ><button id="confirm-delete" class="danger">Delete case</button>
+      </div>
+    </dialog>
+  </body>
+</html>

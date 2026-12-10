@@ -1,8 +1,9 @@
-"""Parse timestamped synthetic logs without executing or trusting their contents."""
+"""Parse timestamped service records and journal exports as untrusted text."""
 
+import json
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
 from .models import EventKind, LogEvent, ParseWarning
 
@@ -12,7 +13,7 @@ MAX_WARNING_SAMPLES = 20
 # Intentionally strict: this parser does NOT claim to support arbitrary log formats.
 LOG_PATTERN = re.compile(
     r"^(?P<timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?"
-    r"(?:Z|[+-]\d{2}:\d{2}))\s+"
+    r"(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d))\s+"
     r"(?P<level>DEBUG|INFO|WARNING|ERROR|CRITICAL)\s+"
     r"(?P<component>[A-Za-z0-9_.-]+)\s+"
     r"(?P<message>.+)$",
@@ -20,9 +21,45 @@ LOG_PATTERN = re.compile(
 )
 
 REDACTIONS = [
-    re.compile(r"(?i)(\bAuthorization\s*[:=]\s*Bearer\s+)\S+"),
-    re.compile(r"(?i)(\b(?:api[_-]?key|password|token|secret)\s*[:=]\s*)\S+"),
+    re.compile(r"(?i)(\bAuthorization\s*[:=]\s*(?:Bearer|Basic)\s+)\S+"),
+    re.compile(
+        r"""(?i)(["']?\b(?:api[_-]?key|password|token|secret)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s&,;]+)"""
+    ),
+    re.compile(r"(?i)(\b(?:rtsp[s]?|https?)://)[^/\s@]+@"),
 ]
+PRIORITIES = ["CRITICAL", "CRITICAL", "CRITICAL", "ERROR", "WARNING", "INFO", "INFO", "DEBUG"]
+
+
+def record(line: str):
+    if line.startswith("{"):
+        entry = json.loads(line)
+        if not isinstance(entry, dict):
+            raise ValueError
+        micros = str(entry.get("__REALTIME_TIMESTAMP", ""))
+        priority = str(entry.get("PRIORITY", "6"))
+        component = entry.get("SYSLOG_IDENTIFIER") or entry.get("_COMM") or "journal"
+        message = entry.get("MESSAGE")
+        if (
+            not re.fullmatch(r"[0-9]{1,18}", micros)
+            or priority not in {"0", "1", "2", "3", "4", "5", "6", "7"}
+            or not isinstance(component, str)
+            or not re.fullmatch(r"[\w.@-]{1,128}", component)
+            or not isinstance(message, str)
+            or not message.strip()
+        ):
+            raise ValueError
+        message.encode("utf-8")  # JSON escapes can encode unpaired surrogates.
+        stamp = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(microseconds=int(micros))
+        return stamp, PRIORITIES[int(priority)], component, message
+    match = LOG_PATTERN.fullmatch(line)
+    if match is None:
+        raise ValueError
+    try:
+        stamp = datetime.fromisoformat(match["timestamp"].upper().replace("Z", "+00:00"))
+        stamp.astimezone(UTC)  # Reject offsets outside Python's representable UTC range.
+    except (ValueError, OverflowError) as exc:
+        raise ValueError("invalid timestamp") from exc
+    return stamp, match["level"].upper(), match["component"], match["message"]
 
 
 @dataclass(frozen=True)
@@ -36,7 +73,10 @@ class ParseResult:
 def redact_message(message: str) -> str:
     """Basic best-effort secret masking, NOT a general DLP guarantee."""
     for pattern in REDACTIONS:
-        message = pattern.sub(lambda match: match.group(1) + "[REDACTED]", message)
+        message = pattern.sub(
+            lambda match: match.group(1) + "[REDACTED]" + ("@" if match[0].endswith("@") else ""),
+            message,
+        )
     return message
 
 
@@ -49,7 +89,7 @@ def classify(message: str) -> EventKind:
         return EventKind.CONNECTION_TIMEOUT
     if "connection restored" in normalized or "stream recovered" in normalized:
         return EventKind.CONNECTION_RECOVERED
-    if "transport error" in normalized:
+    if "transport error" in normalized or "connection refused" in normalized:
         return EventKind.TRANSPORT_ERROR
     if "connection lost" in normalized:
         return EventKind.CONNECTION_LOST
@@ -74,27 +114,25 @@ def parse_logs(text: str) -> ParseResult:
         if len(line) > MAX_LINE_LENGTH:
             skip(line_number, "line exceeds 8192 characters")
             continue
-        match = LOG_PATTERN.fullmatch(line.strip())
-        if match is None:
-            skip(line_number, "unsupported or empty log line")
-            continue
-
         try:
-            timestamp = datetime.fromisoformat(
-                match.group("timestamp").replace("Z", "+00:00")
+            timestamp, level, component, message = record(line.strip())
+        except (ValueError, OverflowError, RecursionError) as exc:
+            reason = (
+                "invalid timestamp"
+                if str(exc) == "invalid timestamp"
+                else "unsupported or empty log line"
             )
-        except ValueError:
-            skip(line_number, "invalid timestamp")
+            skip(line_number, reason)
             continue
 
-        message = redact_message(match.group("message"))
+        message = redact_message(message)
         events.append(
             LogEvent(
                 evidence_id=f"log:{line_number}",
                 line_number=line_number,
                 timestamp=timestamp,
-                level=match.group("level").upper(),
-                component=match.group("component"),
+                level=level,
+                component=component,
                 kind=classify(message),
                 message=message,
             )

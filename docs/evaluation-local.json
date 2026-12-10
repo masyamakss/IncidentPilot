@@ -1,0 +1,125 @@
+[
+  {
+    "sample": "reconnect",
+    "valid_line_citation": true,
+    "assessment": {
+      "hypothesis": "Reconnect and recovery is a key component of stream playback.",
+      "next_check": "Verify playback health after reconnecting.",
+      "evidence_id": "log:10",
+      "runbook_id": "rb:retry",
+      "model": "local-qwen",
+      "trace": [
+        {
+          "tool": "inspect_events",
+          "kind": "connection_recovered",
+          "references": [
+            "log:4",
+            "log:7",
+            "log:10"
+          ]
+        },
+        {
+          "tool": "find_runbook",
+          "kind": "connection_recovered",
+          "references": [
+            "rb:retry"
+          ]
+        },
+        {
+          "tool": "submit_hypothesis",
+          "references": [
+            "log:10",
+            "rb:retry"
+          ]
+        }
+      ],
+      "turns": 3,
+      "elapsed_ms": 14068,
+      "tokens": {
+        "prompt": 655,
+        "completion": 132
+      }
+    }
+  },
+  {
+    "sample": "transport",
+    "valid_line_citation": true,
+    "assessment": {
+      "hypothesis": "Transport error code on each endpoint. Compare TCP closure or UDP loss counters with the first failed read.",
+      "next_check": "Check the transport error code on each endpoint.",
+      "evidence_id": "log:3",
+      "runbook_id": "rb:transport",
+      "model": "local-qwen",
+      "trace": [
+        {
+          "tool": "inspect_events",
+          "kind": "connection_lost",
+          "references": [
+            "log:3"
+          ]
+        },
+        {
+          "tool": "find_runbook",
+          "kind": "connection_lost",
+          "references": [
+            "rb:transport"
+          ]
+        },
+        {
+          "tool": "submit_hypothesis",
+          "references": [
+            "log:3",
+            "rb:transport"
+          ]
+        }
+      ],
+      "turns": 3,
+      "elapsed_ms": 15451,
+      "tokens": {
+        "prompt": 577,
+        "completion": 139
+      }
+    }
+  },
+  {
+    "sample": "steady",
+    "valid_line_citation": true,
+    "assessment": {
+      "hypothesis": "Verify clock synchronization and capture a known-good interval from the same component. Absence of classified errors alone cannot establish service health.",
+      "next_check": "Find_runbook",
+      "evidence_id": "log:3",
+      "runbook_id": "rb:baseline",
+      "model": "local-qwen",
+      "trace": [
+        {
+          "tool": "inspect_events",
+          "kind": "other",
+          "references": [
+            "log:2",
+            "log:3"
+          ]
+        },
+        {
+          "tool": "find_runbook",
+          "kind": "other",
+          "references": [
+            "rb:baseline"
+          ]
+        },
+        {
+          "tool": "submit_hypothesis",
+          "references": [
+            "log:3",
+            "rb:baseline"
+          ]
+        }
+      ],
+      "turns": 3,
+      "elapsed_ms": 9920,
+      "tokens": {
+        "prompt": 545,
+        "completion": 135
+      }
+    }
+  }
+]

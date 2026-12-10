@@ -14,3 +14,6 @@ dist/
 *.db
 .idea/
 .vscode/
+*.sqlite3-*
+*.sqlite-*
+.playwright/

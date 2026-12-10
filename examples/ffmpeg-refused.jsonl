@@ -1,0 +1,4 @@
+{"__REALTIME_TIMESTAMP": "1796890804635659", "PRIORITY": "3", "SYSLOG_IDENTIFIER": "ffmpeg", "MESSAGE": "[tcp @ <address>] [error] Connection to tcp://127.0.0.1:47943?timeout=0 failed: Connection refused"}
+{"__REALTIME_TIMESTAMP": "1796890804635659", "PRIORITY": "3", "SYSLOG_IDENTIFIER": "ffmpeg", "MESSAGE": "[in#0 @ <address>] [error] Error opening input: Connection refused"}
+{"__REALTIME_TIMESTAMP": "1796890804635659", "PRIORITY": "3", "SYSLOG_IDENTIFIER": "ffmpeg", "MESSAGE": "[error] Error opening input file rtsp://127.0.0.1:47943/demo."}
+{"__REALTIME_TIMESTAMP": "1796890804635659", "PRIORITY": "3", "SYSLOG_IDENTIFIER": "ffmpeg", "MESSAGE": "[fatal] Error opening input files: Connection refused"}

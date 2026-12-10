@@ -1,5 +1,7 @@
 # Learning notes — IncidentPilot
 
+Historical notes from v0.1.0. See the [current architecture](architecture.md) for v1.0.0.
+
 ## Lesson 1: Separate deterministic facts from model inference
 
 The original raw log is *data*, not a command. A pure Python parser turns lines

@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from incidentpilot.api import app
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://127.0.0.1")
 DEMO = Path(__file__).resolve().parents[1] / "examples" / "rtsp_connection_failure.log"
 
 

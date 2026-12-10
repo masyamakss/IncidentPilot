@@ -2,6 +2,7 @@
 
 import hashlib
 from collections import Counter
+from itertools import pairwise
 
 from .models import EventKind, Fact, IncidentStats, Interval, InvestigationReport
 from .parser import parse_logs
@@ -30,23 +31,21 @@ def analyze_log(content: bytes) -> InvestigationReport:
     if "\x00" in text:
         raise InvalidLog("binary/NUL bytes are not allowed")
 
-    result = parse_logs(text)
-    if result.total_lines > MAX_LOG_LINES:
+    if len(text.splitlines()) > MAX_LOG_LINES:
         raise LogTooLarge("log file exceeds 10000 lines")
+    result = parse_logs(text)
     if not result.timeline:
         raise InvalidLog("no valid timestamped log records found")
 
     counts = Counter(event.kind.value for event in result.timeline)
-    timeouts = [
-        event for event in result.timeline if event.kind is EventKind.CONNECTION_TIMEOUT
-    ]
+    timeouts = [event for event in result.timeline if event.kind is EventKind.CONNECTION_TIMEOUT]
     intervals = [
         Interval(
             seconds=(next_event.timestamp - current_event.timestamp).total_seconds(),
             from_evidence_id=current_event.evidence_id,
             to_evidence_id=next_event.evidence_id,
         )
-        for current_event, next_event in zip(timeouts, timeouts[1:])
+        for current_event, next_event in pairwise(timeouts)
     ]
     facts = []
     for kind, wording in [
@@ -56,9 +55,7 @@ def analyze_log(content: bytes) -> InvestigationReport:
         (EventKind.TRANSPORT_ERROR, "Transport error"),
         (EventKind.CONNECTION_LOST, "Connection loss"),
     ]:
-        evidence_ids = [
-            event.evidence_id for event in result.timeline if event.kind is kind
-        ]
+        evidence_ids = [event.evidence_id for event in result.timeline if event.kind is kind]
         if evidence_ids:
             facts.append(
                 Fact(

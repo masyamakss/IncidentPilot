@@ -1,6 +1,3 @@
-"""IncidentPilot: evidence-first incident diagnostics.
+"""IncidentPilot evidence-first incident investigation workbench."""
 
-The first release intentionally does not use an LLM.
-"""
-
-__version__ = "0.1.0"
+__version__ = "1.0.0"
