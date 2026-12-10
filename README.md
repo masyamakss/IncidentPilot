@@ -2,7 +2,13 @@
 
 Investigate a streaming incident from the lines that recorded it. IncidentPilot turns a service log or a systemd journal export into a chronological timeline, measures gaps between timeouts, and links observations to their source lines. The workbench runs locally with Python and SQLite. An optional model can investigate a case using read-only tools.
 
-![IncidentPilot showing a 93-second RTSP reconnect loop, three timeouts and the source timeline](docs/screenshots/workbench.png)
+Built through **vibe coding with OpenAI Codex under human direction**. The human set the product goals. Codex implemented, tested and released the workbench.
+
+[![Recorded IncidentPilot walkthrough showing the timeout findings, original log line and exported JSON](docs/demo/workbench.gif)](https://github.com/masyamakss/IncidentPilot/releases/download/v1.1.0/incidentpilot-workbench.mp4)
+
+**[Watch the 38-second demo in full resolution](https://github.com/masyamakss/IncidentPilot/releases/download/v1.1.0/incidentpilot-workbench.mp4)** · [Static screenshot](docs/screenshots/workbench.png) · [Model evaluation](docs/evaluation/README.md)
+
+The recording follows one case from three RTSP timeouts through two 30-second gaps, the original message at `log:2`, and the downloaded JSON.
 
 ## Run it
 
@@ -15,7 +21,7 @@ python -m pip install -c constraints.txt .
 python -m uvicorn incidentpilot.api:app --host 127.0.0.1 --port 8000
 ```
 
-On Windows PowerShell, create the environment with `py -3 -m venv .venv` and use `.\.venv\Scripts\python.exe` for the two `python -m` commands. A prebuilt wheel can also be installed with `python -m pip install path/to/incidentpilot-1.0.0-py3-none-any.whl`. No JavaScript build step is required.
+On Windows PowerShell, create the environment with `py -3 -m venv .venv` and use `.\.venv\Scripts\python.exe` for the two `python -m` commands. A prebuilt wheel can also be installed with `python -m pip install path/to/incidentpilot-1.1.0-py3-none-any.whl`. No JavaScript build step is required.
 
 Open **[the local workbench](http://127.0.0.1:8000)**. The first launch opens **RTSP reconnect loop**. Select **log:2** to read the first timeout, then **Findings** to see two 30-second gaps. **Runbooks** explains what to check next. **Export JSON** includes the original evidence report, runbooks, model assessment and replay decision when present.
 
@@ -48,11 +54,11 @@ export INCIDENTPILOT_MODEL=local-qwen
 python -m uvicorn incidentpilot.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open **Assistant → Run assistant**. The model chooses which event kind to inspect and which runbook to retrieve. It submits a hypothesis and one follow-up check. Python verifies that both citations were returned by tools in that run. The report keeps deterministic observations separately; a valid citation establishes that a source exists. The operator evaluates the interpretation.
+Open **Assistant**, optionally enter an investigation question, then choose **Run assistant**. The model chooses which event kind to inspect, retrieves a runbook and selects one of its operator checks. Python verifies the cited IDs and checks that the selected action belongs to the cited runbook. The UI shows the model’s unverified hypothesis alongside the source line and the selected instruction. The deterministic findings remain available throughout.
 
 Local endpoints default to JSON Schema output for tool selection. Remote HTTPS endpoints default to native function calls. Set `INCIDENTPILOT_MODEL_PROTOCOL` to `json` or `functions` to override. If required, set `INCIDENTPILOT_MODEL_KEY` in the server environment. The browser never receives this value. Hosted providers may charge per request. Each explicit run has a four-request budget, a 90-second deadline, token accounting when the provider supplies usage, and a persisted tool trace on success.
 
-The local Qwen2.5-0.5B trial returned resolvable citations for all three sample cases. Its suggestions were generic. See the [actual responses, token usage and latency](docs/evaluation-local.json) and [assistant screenshot](docs/screenshots/assistant.png).
+On six fixed incident questions, Qwen2.5 0.5B selected the expected evidence, runbook and action in **3/6** cases, and 1.5B in **4/6**. Both missed the recorded FFmpeg connection refusal. [Case-by-case results and reproduction](docs/evaluation/README.md) · [Live assistant screenshot](docs/screenshots/assistant.png).
 
 ## Command line and API
 
@@ -70,7 +76,7 @@ The CLI and original multipart endpoint return the same deterministic report wit
 | `POST /api/v1/cases` | Analyze and save multipart `file` and optional `title`. |
 | `GET` or `DELETE /api/v1/cases/{id}` | Read or delete a saved case by its 64-character digest. |
 | `POST /api/v1/samples/{sample}` | Open the named sample. |
-| `POST /api/v1/cases/{id}/assistant` | Explicitly run the configured model. |
+| `POST /api/v1/cases/{id}/assistant` | Run the model with an optional JSON body such as `{"question":"Investigate the timeout spacing."}` (240-character limit). |
 | `POST /api/v1/cases/{id}/decision` | Send `{"outcome":"approved"}` or `{"outcome":"rejected"}` for a local replay. |
 
 ## Operating limits
@@ -78,7 +84,7 @@ The CLI and original multipart endpoint return the same deterministic report wit
 - Designed for one operator on loopback. The app has no accounts, tenant isolation or public hosting configuration. Any local process able to reach it can use the API.
 - Uploads are limited to 1 MiB and 10,000 lines. A line over 8,192 characters is skipped. Up to 20 warning details are kept. English phrase rules classify recorded messages; counts represent matching records, and intervals cover the entire file. Use a single stream per file for stream-specific timing.
 - The SQLite database defaults to `~/.incidentpilot/workspace.sqlite3`. Set `INCIDENTPILOT_DB` to choose another path. Case titles, timestamps and redacted event messages are stored locally in plaintext. Masking common credentials is best effort. Review real logs and JSON exports before sharing.
-- The model receives controlled event kinds, counts, severity levels, line IDs and runbook excerpts. Raw log messages, filenames, components and timestamps are excluded from model requests.
+- The model receives the optional question as typed, event kinds and counts, up to eight relative timeout gaps, severity levels, line IDs and retrieved runbook content. The app excludes raw messages, filenames, components and absolute event timestamps from the automatically assembled context. Enter only information you intend to send to the configured provider.
 - **Replay** records an explicit decision and, when approved, computes the last recorded lifecycle signal. It never connects to or restarts a camera. A missing root cause remains `null`.
 
 ## Verify the release

@@ -1,5 +1,24 @@
 # Development and verification journal
 
+## 1.1.0 · 2026-12-10
+
+**Product goal.** Show an investigator’s complete workflow in under a minute and measure whether an optional model selects an action relevant to the operator’s question.
+
+| Work performed | Outcome |
+|---|---|
+| Reviewed the v1.0 outputs | A model could supply an internal tool name as a follow-up check. Added eight concrete actions across four runbooks. The server verifies that the action belongs to the cited runbook and resolves the instruction from its catalog. |
+| Added an optional investigation question | The UI explains what goes to the configured provider. The API accepts a bodyless request or up to 240 characters. The export preserves the question, selected action and citations. Old free-text assessments still display. |
+| Defined the evaluation before inference | Wrote six fixed fixtures and answer keys, then ran both verified Q4_K_M weights on CPU through the same assistant entry point. The small model matched all three criteria in 3/6 and the larger in 4/6. Both missed the FFmpeg refusal. The larger model speculated about a logging fault on a steady capture. [Rubric, raw outputs and interpretation](evaluation/README.md). |
+| Recorded the default investigation | Drove a real Chromium session against Uvicorn, inspected Findings and source line 2, clicked Export JSON, then opened the downloaded file. Verified the 30, 30 values in that file. Encoded captions over the browser capture. FFprobe measured 38.13 seconds at 1360 × 916. The inline GIF starts with the opened case. |
+| Exercised the new UI with a real model | In Chromium, submitted the timeout-spacing question to local Qwen2.5 1.5B. Reloaded the saved case, checked the question and exported it. The three-step trace selected log:2, rb:timeout and compare_deadline. Captured the assistant screenshot from this run. |
+| Ran regression and integration checks | 82 tests passed on Linux with CPython 3.12.16, FFmpeg and Chromium. This includes the real FFmpeg → CLI and HTTP comparison, case persistence, API boundary/error handling and five browser tests. One existing Starlette TestClient deprecation warning remains. |
+| Investigated a failing browser test | The new test initially constructed a URL with two slashes from the page’s initial route and received an unexpected response. Switched its setup to the live server fixture’s canonical origin, then reran the complete suite. |
+| Checked packaging and source quality | Installed the release wheel into a separate environment outside the checkout. The installed CLI matched the golden report and served the UI, bundled sample, API and question schema. Verified the source distribution contains the benchmark and GIF. Ruff lint and formatting, JS syntax, bytecode compilation and the dependency consistency check passed. |
+| Rechecked pinned runtime dependencies | pip-audit reported no known advisories for the versions in constraints.txt at the time checked. The assistant’s external model endpoint was tested live with llama.cpp on loopback. Hosted function calling was exercised with controlled responses. |
+
+## 1.0.0
+
+
 ## 2026-12-10 · Starting point
 
 Recovered the existing `IncidentPilot_v0.1.0.zip` prototype and recorded its source in Git before making changes. The archive contained an empty local Git scaffold, a FastAPI multipart endpoint, CLI, parser, evidence model, golden JSON, example log and tests. The original implementation had no UI for investigators, persistent cases, model runtime or retrieval. Upload size was enforced only after multipart parsing.

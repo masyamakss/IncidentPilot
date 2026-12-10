@@ -1,0 +1,46 @@
+[
+  {
+    "id": "timeout-cadence",
+    "question": "Investigate the repeating timeout interval.",
+    "file": "examples/rtsp_connection_failure.log",
+    "evidence": ["log:2", "log:5", "log:8"], "runbook": "rb:timeout",
+    "checks": ["compare_deadline"],
+    "rationale": "A timeout line and the client read-deadline comparison address the two 30-second gaps."
+  },
+  {
+    "id": "refused-open",
+    "question": "What should the operator check after the client fails to connect?",
+    "file": "examples/ffmpeg-refused.jsonl",
+    "evidence": ["log:1", "log:2", "log:4"], "runbook": "rb:transport",
+    "checks": ["inspect_socket"],
+    "rationale": "The captured FFmpeg refusal calls for a comparison of the endpoint errors and listening socket."
+  },
+  {
+    "id": "recovery",
+    "question": "How can the operator verify playback after the recovery message?",
+    "lines": ["2026-03-01T12:00:00Z ERROR cam connection lost", "2026-03-01T12:00:02Z INFO cam connection restored"],
+    "evidence": ["log:2"], "runbook": "rb:retry", "checks": ["verify_frames"],
+    "rationale": "The restoration line supports checking the first decoded frames after recovery."
+  },
+  {
+    "id": "retry-backoff",
+    "question": "Investigate the spacing between reconnect attempts.",
+    "lines": ["2026-03-01T12:00:00Z WARNING cam reconnect attempt 1", "2026-03-01T12:00:02Z WARNING cam reconnect attempt 2", "2026-03-01T12:00:06Z WARNING cam reconnect attempt 3"],
+    "evidence": ["log:1", "log:2", "log:3"], "runbook": "rb:retry", "checks": ["measure_backoff"],
+    "rationale": "A retry line and a comparison with the configured backoff directly address the question."
+  },
+  {
+    "id": "baseline",
+    "question": "Does this capture justify diagnosing a fault? What could we compare it with?",
+    "file": "src/incidentpilot/samples/steady.jsonl",
+    "evidence": ["log:1", "log:2", "log:3"], "runbook": "rb:baseline", "checks": ["compare_baseline"],
+    "rationale": "There is no classified fault. Comparing a known-good interval is a proportionate next step."
+  },
+  {
+    "id": "socket-loss",
+    "question": "Which transport counters should be correlated with the interruption?",
+    "file": "src/incidentpilot/samples/transport.log",
+    "evidence": ["log:2", "log:3"], "runbook": "rb:transport", "checks": ["compare_counters"],
+    "rationale": "A transport or loss line provides the anchor for comparing counters across the interruption."
+  }
+]

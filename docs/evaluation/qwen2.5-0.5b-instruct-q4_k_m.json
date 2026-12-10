@@ -1,0 +1,306 @@
+{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "protocol": "json",
+  "suite_sha256": "6121bb79cc7b4942f68cd2fc62e374650ae2e20bbfa689ee8d5b28acf2d728f4",
+  "results": [
+    {
+      "case": "timeout-cadence",
+      "input_sha256": "72b393920280ed57319702e89684644cd5d12721105a5fae71ace496176069ab",
+      "assessment": {
+        "hypothesis": "Reconnect attempts should be measured by backoff intervals and the decoder output should be decoded frames before declaring playback healthy.",
+        "check_id": "verify_frames",
+        "evidence_id": "log:10",
+        "runbook_id": "rb:retry",
+        "next_check": "Inspect the decoder output immediately after recovery and verify that frame timestamps advance.",
+        "question": "Investigate the repeating timeout interval.",
+        "model": "qwen2.5-0.5b-instruct-q4_k_m",
+        "trace": [
+          {
+            "tool": "inspect_events",
+            "kind": "connection_recovered",
+            "references": [
+              "log:4",
+              "log:7",
+              "log:10"
+            ]
+          },
+          {
+            "tool": "find_runbook",
+            "kind": "connection_recovered",
+            "references": [
+              "rb:retry"
+            ]
+          },
+          {
+            "tool": "submit_hypothesis",
+            "references": [
+              "log:10",
+              "rb:retry"
+            ]
+          }
+        ],
+        "turns": 3,
+        "elapsed_ms": 8683,
+        "tokens": {
+          "prompt": 847,
+          "completion": 138
+        }
+      },
+      "elapsed_ms": 8771,
+      "matches": {
+        "evidence": false,
+        "runbook": false,
+        "check": false,
+        "all": false
+      }
+    },
+    {
+      "case": "refused-open",
+      "input_sha256": "301974bcf70c1fa15db8ae03218552aea708affab0c67d7982b12e5527bc65ad",
+      "assessment": {
+        "hypothesis": "Verify the clock synchronization and capture a known-good interval from the same component.",
+        "check_id": "compare_baseline",
+        "evidence_id": "log:3",
+        "runbook_id": "rb:baseline",
+        "next_check": "Compare this interval with a known-good capture from the same component under similar load.",
+        "question": "What should the operator check after the client fails to connect?",
+        "model": "qwen2.5-0.5b-instruct-q4_k_m",
+        "trace": [
+          {
+            "tool": "inspect_events",
+            "kind": "other",
+            "references": [
+              "log:3"
+            ]
+          },
+          {
+            "tool": "find_runbook",
+            "kind": "other",
+            "references": [
+              "rb:baseline"
+            ]
+          },
+          {
+            "tool": "submit_hypothesis",
+            "references": [
+              "log:3",
+              "rb:baseline"
+            ]
+          }
+        ],
+        "turns": 3,
+        "elapsed_ms": 5550,
+        "tokens": {
+          "prompt": 655,
+          "completion": 125
+        }
+      },
+      "elapsed_ms": 5559,
+      "matches": {
+        "evidence": false,
+        "runbook": false,
+        "check": false,
+        "all": false
+      }
+    },
+    {
+      "case": "recovery",
+      "input_sha256": "1bc263a69c66ee16ed67f5739e5acdfca6ca2ce7eb1e31985631a634a36756bc",
+      "assessment": {
+        "hypothesis": "Compare retry timestamps with the backoff policy. Verify that a recovery message is followed by decoded frames before declaring playback healthy.",
+        "check_id": "verify_frames",
+        "evidence_id": "log:2",
+        "runbook_id": "rb:retry",
+        "next_check": "Inspect the decoder output immediately after recovery and verify that frame timestamps advance.",
+        "question": "How can the operator verify playback after the recovery message?",
+        "model": "qwen2.5-0.5b-instruct-q4_k_m",
+        "trace": [
+          {
+            "tool": "inspect_events",
+            "kind": "connection_recovered",
+            "references": [
+              "log:2"
+            ]
+          },
+          {
+            "tool": "find_runbook",
+            "kind": "connection_recovered",
+            "references": [
+              "rb:retry"
+            ]
+          },
+          {
+            "tool": "submit_hypothesis",
+            "references": [
+              "log:2",
+              "rb:retry"
+            ]
+          }
+        ],
+        "turns": 3,
+        "elapsed_ms": 6005,
+        "tokens": {
+          "prompt": 667,
+          "completion": 137
+        }
+      },
+      "elapsed_ms": 6010,
+      "matches": {
+        "evidence": true,
+        "runbook": true,
+        "check": true,
+        "all": true
+      }
+    },
+    {
+      "case": "retry-backoff",
+      "input_sha256": "c87adf861d4faec1bb8e14c9ab8e368d236bbf0b8ce56489e9bfed46ebb38f34",
+      "assessment": {
+        "hypothesis": "Compare retry timestamps with the backoff policy. Verify that a recovery message is followed by decoded frames before declaring playback healthy.",
+        "check_id": "verify_frames",
+        "evidence_id": "log:3",
+        "runbook_id": "rb:retry",
+        "next_check": "Inspect the decoder output immediately after recovery and verify that frame timestamps advance.",
+        "question": "Investigate the spacing between reconnect attempts.",
+        "model": "qwen2.5-0.5b-instruct-q4_k_m",
+        "trace": [
+          {
+            "tool": "inspect_events",
+            "kind": "reconnect_attempt",
+            "references": [
+              "log:1",
+              "log:2",
+              "log:3"
+            ]
+          },
+          {
+            "tool": "find_runbook",
+            "kind": "reconnect_attempt",
+            "references": [
+              "rb:retry"
+            ]
+          },
+          {
+            "tool": "submit_hypothesis",
+            "references": [
+              "log:3",
+              "rb:retry"
+            ]
+          }
+        ],
+        "turns": 3,
+        "elapsed_ms": 5210,
+        "tokens": {
+          "prompt": 725,
+          "completion": 137
+        }
+      },
+      "elapsed_ms": 5217,
+      "matches": {
+        "evidence": true,
+        "runbook": true,
+        "check": false,
+        "all": false
+      }
+    },
+    {
+      "case": "baseline",
+      "input_sha256": "076cca36ca48735ba70520255a551489a964444a146ae24549ef7d32951625b3",
+      "assessment": {
+        "hypothesis": "This capture does not justify diagnosing a fault. What could we compare it with?",
+        "check_id": "compare_baseline",
+        "evidence_id": "log:3",
+        "runbook_id": "rb:baseline",
+        "next_check": "Compare this interval with a known-good capture from the same component under similar load.",
+        "question": "Does this capture justify diagnosing a fault? What could we compare it with?",
+        "model": "qwen2.5-0.5b-instruct-q4_k_m",
+        "trace": [
+          {
+            "tool": "inspect_events",
+            "kind": "other",
+            "references": [
+              "log:2",
+              "log:3"
+            ]
+          },
+          {
+            "tool": "find_runbook",
+            "kind": "other",
+            "references": [
+              "rb:baseline"
+            ]
+          },
+          {
+            "tool": "submit_hypothesis",
+            "references": [
+              "log:3",
+              "rb:baseline"
+            ]
+          }
+        ],
+        "turns": 3,
+        "elapsed_ms": 4657,
+        "tokens": {
+          "prompt": 707,
+          "completion": 126
+        }
+      },
+      "elapsed_ms": 4663,
+      "matches": {
+        "evidence": true,
+        "runbook": true,
+        "check": true,
+        "all": true
+      }
+    },
+    {
+      "case": "socket-loss",
+      "input_sha256": "7b6db7ea18cc7153db3fdb2cacbc3d8ef35b33dcee69e2f535281891dc6aedbc",
+      "assessment": {
+        "hypothesis": "Compare transport error and drop counters on both endpoints across the first interrupted read.",
+        "check_id": "compare_counters",
+        "evidence_id": "log:3",
+        "runbook_id": "rb:transport",
+        "next_check": "Compare transport error and drop counters on both endpoints across the first interrupted read.",
+        "question": "Which transport counters should be correlated with the interruption?",
+        "model": "qwen2.5-0.5b-instruct-q4_k_m",
+        "trace": [
+          {
+            "tool": "inspect_events",
+            "kind": "connection_lost",
+            "references": [
+              "log:3"
+            ]
+          },
+          {
+            "tool": "find_runbook",
+            "kind": "connection_lost",
+            "references": [
+              "rb:transport"
+            ]
+          },
+          {
+            "tool": "submit_hypothesis",
+            "references": [
+              "log:3",
+              "rb:transport"
+            ]
+          }
+        ],
+        "turns": 3,
+        "elapsed_ms": 4558,
+        "tokens": {
+          "prompt": 723,
+          "completion": 126
+        }
+      },
+      "elapsed_ms": 4565,
+      "matches": {
+        "evidence": true,
+        "runbook": true,
+        "check": true,
+        "all": true
+      }
+    }
+  ]
+}

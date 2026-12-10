@@ -641,19 +641,29 @@ function renderAssistant(panel) {
       "p",
       "muted",
       configured
-        ? "Send event counts, classifications, line IDs and runbook excerpts to " +
+        ? "Send your question, classified event counts, timeout gaps, source references and runbook excerpts to " +
             configured +
             ". A run makes up to four model requests. Hosted providers may charge."
         : "The assistant is off. Set INCIDENTPILOT_MODEL_URL and INCIDENTPILOT_MODEL on the server to enable a compatible model.",
     ),
   );
   if (configured) {
+    const question = el("input");
+    question.id = "assistant-question";
+    question.maxLength = 240;
+    question.placeholder = "e.g. What could explain the timeout spacing?";
+    question.value = c.ai?.question || "";
+    const label = el("label", "", "Investigation question (optional)");
+    label.htmlFor = question.id;
+    card.append(group("div", "question-field", label, question));
     const run = button("Run assistant", "secondary", async () => {
       run.disabled = true;
       run.textContent = "Investigating…";
       try {
         const updated = await api("cases/" + c.id + "/assistant", {
           method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: question.value.trim() }),
         });
         if (state.current?.id === c.id) {
           state.current = updated;
@@ -671,10 +681,13 @@ function renderAssistant(panel) {
   }
   if (c.ai) {
     const a = c.ai;
+    if (a.question) card.append(el("p", "muted", "Question: " + a.question));
     card.append(
-      el("h3", "book", "Hypothesis"),
+      el("h3", "book", "Unverified model hypothesis"),
       el("p", "", a.hypothesis),
       ref(a.evidence_id),
+      el("p", "muted", "Check the cited source before acting on this interpretation."),
+      el("h3", "", a.check_id ? "Selected runbook check" : "Suggested check"),
       el("p", "", a.next_check),
     );
     const book = c.runbooks.find((b) => b.id === a.runbook_id);

@@ -153,3 +153,23 @@ def test_stale_model_result_does_not_replace_reimported_case(client):
     with pytest.raises(store.CaseNotFound):
         store.save_ai(case["id"], {}, case["created"])
     assert store.get(replacement["id"])["ai"] is None
+
+
+def test_assistant_question_validation_and_legacy_request(client, monkeypatch):
+    from incidentpilot import assistant
+
+    case = client.post("/api/v1/samples/steady").json()
+    url = "/api/v1/cases/" + case["id"] + "/assistant"
+    received = []
+
+    async def run(case, question):
+        received.append(question)
+        return {"question": question, "next_check": "Compare the baseline."}
+
+    monkeypatch.setattr(assistant, "run", run)
+    assert client.post(url, json={"question": "x" * 241}).status_code == 422
+    assert client.post(url, json={"endpoint": "unused"}).status_code == 422
+    assert client.post(url).is_success
+    assert client.post(url, json={"question": "  Verify playback  "}).is_success
+    assert received == [None, "Verify playback"]
+    assert client.get("/api/v1/cases/" + case["id"]).json()["ai"]["question"] == "Verify playback"

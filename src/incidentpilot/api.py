@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -150,11 +150,16 @@ def decide(case_id: str, decision: Decision):
     return store.decide(case_id, decision.outcome)
 
 
+class AssistantRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    question: str = Field(default="", max_length=240)
+
+
 @app.post("/api/v1/cases/{case_id}/assistant")
-async def model_assessment(case_id: str):
+async def model_assessment(case_id: str, request: AssistantRequest | None = None):
     if app.state.model_lock.locked():
         raise HTTPException(429, "An assistant run is already in progress.")
     async with app.state.model_lock:
         case = await run_in_threadpool(store.get, case_id)
-        result = await assistant.run(case)
+        result = await assistant.run(case, (request.question or None) if request else None)
         return await run_in_threadpool(store.save_ai, case_id, result, case["created"])

@@ -12,13 +12,13 @@ CASE = {
 }
 DRAFT = {
     "hypothesis": "A read deadline could explain the observed cadence.",
-    "next_check": "Compare client deadlines with server-side timestamps.",
+    "check_id": "compare_deadline",
     "evidence_id": "log:2",
     "runbook_id": "rb:timeout",
 }
 
 
-def simulate(steps, captured):
+def simulate(steps, captured, question=None):
     async def reply(request):
         payload = json.loads(request.content)
         captured.append(payload)
@@ -48,7 +48,9 @@ def simulate(steps, captured):
 
     async def run():
         async with httpx.AsyncClient(transport=httpx.MockTransport(reply)) as client:
-            return await assistant.investigate(CASE, client, "http://127.0.0.1/v1", "test")
+            return await assistant.investigate(
+                CASE, client, "http://127.0.0.1/v1", "test", question=question
+            )
 
     return asyncio.run(run())
 
@@ -62,7 +64,11 @@ def tools():
 
 def test_tools_citations_budget_privacy_and_usage():
     requests = []
-    result = simulate([*tools(), ("submit_hypothesis", DRAFT)], requests)
+    question = "Could the read deadline account for these gaps?"
+    result = simulate([*tools(), ("submit_hypothesis", DRAFT)], requests, question)
+    sent = json.loads(requests[0]["messages"][1]["content"])
+    assert sent["operator_question"] == result["question"] == question
+    assert sent["first_timeout_gaps_seconds"] == [30, 30]
     assert result["trace"][0]["references"] == ["log:2", "log:5", "log:8"]
     assert result["turns"] == 3 and result["tokens"] == {"prompt": 36, "completion": 27}
     body = json.dumps(requests)
@@ -190,3 +196,15 @@ def test_timeout_and_oversize_response():
 
     for handler in (slow, oversized):
         asyncio.run(check(handler))
+
+
+@pytest.mark.parametrize("bad_check", ["find_runbook", "measure_backoff"])
+def test_check_must_belong_to_cited_runbook_and_can_be_corrected(bad_check):
+    steps = [
+        *tools(),
+        ("submit_hypothesis", {**DRAFT, "check_id": bad_check}),
+        ("submit_hypothesis", DRAFT),
+    ]
+    result = simulate(steps, [])
+    assert result["turns"] == 4
+    assert result["next_check"] == assistant.CHECKS["rb:timeout"]["compare_deadline"]

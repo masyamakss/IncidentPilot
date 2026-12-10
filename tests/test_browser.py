@@ -90,3 +90,44 @@ def test_swagger_runs_entirely_from_local_assets(page, live_server):
     page.goto(live_server + "/docs")
     expect(page.get_by_text("/api/v1/incidents/analyze", exact=True)).to_be_visible()
     assert not external
+
+
+def test_assistant_question_export_and_prior_format(page, live_server):
+    # Browser contract with controlled API responses. Real model calls run in the benchmark.
+    base = live_server
+    workspace = page.request.get(base + "/api/v1/workspace").json()
+    case = page.request.get(base + "/api/v1/cases/" + workspace["cases"][0]["id"]).json()
+    old = {
+        "model": "controlled",
+        "hypothesis": "Timeout cadence may reflect a read deadline.",
+        "evidence_id": "log:2",
+        "runbook_id": "rb:timeout",
+        "next_check": "Compare the deadline.",
+        "turns": 3,
+        "elapsed_ms": 1000,
+        "trace": [],
+    }
+    case["ai"] = old
+    page.route(
+        "**/api/v1/workspace", lambda r: r.fulfill(json={**workspace, "model": "controlled"})
+    )
+    page.route("**/api/v1/cases/" + case["id"], lambda r: r.fulfill(json=case))
+    question = "Which check addresses the timing?"
+
+    def assess(route):
+        assert route.request.post_data_json == {"question": question}
+        route.fulfill(
+            json={**case, "ai": {**old, "question": question, "check_id": "compare_deadline"}}
+        )
+
+    page.route("**/assistant", assess)
+    page.reload()
+    page.get_by_role("button", name="Assistant", exact=True).click()
+    expect(page.get_by_text("Suggested check", exact=True)).to_be_visible()
+    page.get_by_label("Investigation question").fill(question)
+    page.get_by_role("button", name="Run assistant").click()
+    expect(page.get_by_text("Selected runbook check", exact=True)).to_be_visible()
+    with page.expect_download() as downloaded:
+        page.get_by_role("button", name="Export JSON").click()
+    with open(downloaded.value.path()) as f:
+        assert json.load(f)["ai"]["question"] == question

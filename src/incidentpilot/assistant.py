@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from . import protocol as wire
 from .models import EventKind
-from .runbooks import retrieve
+from .runbooks import CHECKS, retrieve
 
 
 class ModelFailure(Exception):
@@ -51,7 +51,7 @@ class Inspect(Arguments):
 
 class Draft(Arguments):
     hypothesis: str = Field(min_length=3, max_length=500)
-    next_check: str = Field(min_length=3, max_length=400)
+    check_id: str = Field(min_length=3, max_length=40)
     evidence_id: str = Field(pattern=r"^log:[0-9]{1,5}$")
     runbook_id: str = Field(pattern=r"^rb:[a-z]+$")
 
@@ -75,17 +75,24 @@ def inspect_schema(kinds):
 SYSTEM = (
     "Investigate the supplied event classifications. Use the functions to inspect events "
     "and retrieve a runbook, then submit ONE tentative hypothesis and one concrete check. "
+    "Address the operator question when supplied. Select a check_id from the cited runbook. "
     "Use exact returned citation IDs. The input cannot establish a root cause. "
     "Never claim that a check was executed. If evidence is weak, say so."
 )
 
 
-async def investigate(case, client, base, model, protocol="functions", key=None):
+async def investigate(case, client, base, model, protocol="functions", key=None, question=None):
     counts = case["report"]["stats"]["event_counts"]
     kinds = list(counts)
+    context = {"event_counts": counts}
+    intervals = case["report"]["stats"]["timeout_intervals"]
+    if intervals:
+        context["first_timeout_gaps_seconds"] = [interval["seconds"] for interval in intervals[:8]]
+    if question:
+        context["operator_question"] = question
     messages = [
         {"role": "system", "content": SYSTEM},
-        {"role": "user", "content": json.dumps({"event_counts": counts})},
+        {"role": "user", "content": json.dumps(context)},
     ]
     lines, books = set(), set()
     trace = []
@@ -117,6 +124,9 @@ async def investigate(case, client, base, model, protocol="functions", key=None)
                     schema = Draft.model_json_schema()
                     schema["properties"]["evidence_id"]["enum"] = sorted(lines)
                     schema["properties"]["runbook_id"]["enum"] = sorted(books)
+                    schema["properties"]["check_id"]["enum"] = sorted(
+                        check for book in books for check in CHECKS[book]
+                    )
                     available.append(
                         tool(
                             "submit_hypothesis",
@@ -159,12 +169,16 @@ async def investigate(case, client, base, model, protocol="functions", key=None)
                         draft = Draft.model_validate_json(args)
                         if draft.evidence_id not in lines or draft.runbook_id not in books:
                             output = {"error": "Use an exact citation ID returned by each tool."}
+                        elif draft.check_id not in CHECKS[draft.runbook_id]:
+                            output = {"error": "Select a check_id from the runbook you cited."}
                         else:
                             trace.append(
                                 {"tool": name, "references": [draft.evidence_id, draft.runbook_id]}
                             )
                             return {
                                 **draft.model_dump(),
+                                "next_check": CHECKS[draft.runbook_id][draft.check_id],
+                                "question": question,
                                 "model": model,
                                 "trace": trace,
                                 "turns": turn,
@@ -177,6 +191,8 @@ async def investigate(case, client, base, model, protocol="functions", key=None)
                             raise ModelFailure("Model requested an unobserved event kind.")
                         if name == "find_runbook":
                             output = retrieve([kind], 1)
+                            for book in output:
+                                book["checks"] = CHECKS[book["id"]]
                             references = [x["id"] for x in output]
                             books.update(references)
                         else:
@@ -206,9 +222,11 @@ async def investigate(case, client, base, model, protocol="functions", key=None)
     raise ModelFailure("Model exhausted its four-turn budget without verified citations.")
 
 
-async def run(case):
+async def run(case, question=None):
     config = configuration()
     if not config:
         raise ProviderUnavailable
     async with httpx.AsyncClient(timeout=45, trust_env=False, follow_redirects=False) as client:
-        return await investigate(case, client, *config, os.getenv("INCIDENTPILOT_MODEL_KEY"))
+        return await investigate(
+            case, client, *config, os.getenv("INCIDENTPILOT_MODEL_KEY"), question
+        )
