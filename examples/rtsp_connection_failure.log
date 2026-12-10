@@ -1,0 +1,10 @@
+2026-11-12T10:00:00Z INFO rtsp.client stream started url=rtsp://demo.invalid/live
+2026-11-12T10:00:30Z ERROR rtsp.client connection timeout waiting for RTP packets
+2026-11-12T10:00:31Z WARNING rtsp.client reconnect attempt number=1
+2026-11-12T10:00:33Z INFO rtsp.client connection restored session=A
+2026-11-12T10:01:00Z ERROR rtsp.client connection timeout waiting for RTP packets
+2026-11-12T10:01:01Z WARNING rtsp.client reconnect attempt number=2
+2026-11-12T10:01:03Z INFO rtsp.client connection restored session=B
+2026-11-12T10:01:30Z ERROR rtsp.client connection timeout waiting for RTP packets
+2026-11-12T10:01:31Z WARNING rtsp.client reconnect attempt number=3
+2026-11-12T10:01:33Z INFO rtsp.client connection restored session=C

@@ -1,0 +1,161 @@
+{
+  "investigation_id": "sha256:72b393920280ed57319702e89684644cd5d12721105a5fae71ace496176069ab",
+  "mode": "deterministic",
+  "root_cause": null,
+  "stats": {
+    "total_lines": 10,
+    "parsed_events": 10,
+    "skipped_lines": 0,
+    "event_counts": {
+      "connection_recovered": 3,
+      "connection_timeout": 3,
+      "reconnect_attempt": 3,
+      "stream_started": 1
+    },
+    "timeout_intervals": [
+      {
+        "seconds": 30.0,
+        "from_evidence_id": "log:2",
+        "to_evidence_id": "log:5"
+      },
+      {
+        "seconds": 30.0,
+        "from_evidence_id": "log:5",
+        "to_evidence_id": "log:8"
+      }
+    ]
+  },
+  "facts": [
+    {
+      "claim": "Connection timeout: 3 recorded event(s).",
+      "evidence_ids": [
+        "log:2",
+        "log:5",
+        "log:8"
+      ]
+    },
+    {
+      "claim": "Reconnect attempt: 3 recorded event(s).",
+      "evidence_ids": [
+        "log:3",
+        "log:6",
+        "log:9"
+      ]
+    },
+    {
+      "claim": "Connection recovery: 3 recorded event(s).",
+      "evidence_ids": [
+        "log:4",
+        "log:7",
+        "log:10"
+      ]
+    },
+    {
+      "claim": "Seconds between consecutive observed connection timeouts: 30, 30.",
+      "evidence_ids": [
+        "log:2",
+        "log:5",
+        "log:8"
+      ]
+    }
+  ],
+  "timeline": [
+    {
+      "evidence_id": "log:1",
+      "line_number": 1,
+      "timestamp": "2026-11-12T10:00:00Z",
+      "level": "INFO",
+      "component": "rtsp.client",
+      "kind": "stream_started",
+      "message": "stream started url=rtsp://demo.invalid/live"
+    },
+    {
+      "evidence_id": "log:2",
+      "line_number": 2,
+      "timestamp": "2026-11-12T10:00:30Z",
+      "level": "ERROR",
+      "component": "rtsp.client",
+      "kind": "connection_timeout",
+      "message": "connection timeout waiting for RTP packets"
+    },
+    {
+      "evidence_id": "log:3",
+      "line_number": 3,
+      "timestamp": "2026-11-12T10:00:31Z",
+      "level": "WARNING",
+      "component": "rtsp.client",
+      "kind": "reconnect_attempt",
+      "message": "reconnect attempt number=1"
+    },
+    {
+      "evidence_id": "log:4",
+      "line_number": 4,
+      "timestamp": "2026-11-12T10:00:33Z",
+      "level": "INFO",
+      "component": "rtsp.client",
+      "kind": "connection_recovered",
+      "message": "connection restored session=A"
+    },
+    {
+      "evidence_id": "log:5",
+      "line_number": 5,
+      "timestamp": "2026-11-12T10:01:00Z",
+      "level": "ERROR",
+      "component": "rtsp.client",
+      "kind": "connection_timeout",
+      "message": "connection timeout waiting for RTP packets"
+    },
+    {
+      "evidence_id": "log:6",
+      "line_number": 6,
+      "timestamp": "2026-11-12T10:01:01Z",
+      "level": "WARNING",
+      "component": "rtsp.client",
+      "kind": "reconnect_attempt",
+      "message": "reconnect attempt number=2"
+    },
+    {
+      "evidence_id": "log:7",
+      "line_number": 7,
+      "timestamp": "2026-11-12T10:01:03Z",
+      "level": "INFO",
+      "component": "rtsp.client",
+      "kind": "connection_recovered",
+      "message": "connection restored session=B"
+    },
+    {
+      "evidence_id": "log:8",
+      "line_number": 8,
+      "timestamp": "2026-11-12T10:01:30Z",
+      "level": "ERROR",
+      "component": "rtsp.client",
+      "kind": "connection_timeout",
+      "message": "connection timeout waiting for RTP packets"
+    },
+    {
+      "evidence_id": "log:9",
+      "line_number": 9,
+      "timestamp": "2026-11-12T10:01:31Z",
+      "level": "WARNING",
+      "component": "rtsp.client",
+      "kind": "reconnect_attempt",
+      "message": "reconnect attempt number=3"
+    },
+    {
+      "evidence_id": "log:10",
+      "line_number": 10,
+      "timestamp": "2026-11-12T10:01:33Z",
+      "level": "INFO",
+      "component": "rtsp.client",
+      "kind": "connection_recovered",
+      "message": "connection restored session=C"
+    }
+  ],
+  "parse_warnings": [],
+  "recommended_checks": [
+    "Confirm that application and host clocks are synchronized.",
+    "Correlate timeout timestamps with network packet captures and server logs.",
+    "Check RTSP keepalive behavior and client/server timeout settings.",
+    "Review reconnect backoff settings and session lifecycle."
+  ]
+}
